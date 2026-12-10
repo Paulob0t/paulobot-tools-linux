@@ -106,3 +106,29 @@ func Resumen(entradas []Entrada) (subidas, total int, err *Entrada) {
 	}
 	return subidas, len(entradas), err
 }
+
+var etiquetaRe = regexp.MustCompile(`\]\s+(\S+)\s+·`)
+
+// Nombre identifica la tarea en la barra. Orden: archivo .nombre en su carpeta, la carpeta de
+// proyecto que la contiene (primer nivel bajo Projects o Documents/wicode) y, si no, la
+// etiqueta de la tarea en --lista.
+func Nombre(t Tarea) string {
+	if t.Dir != "" {
+		if b, err := os.ReadFile(filepath.Join(t.Dir, ".nombre")); err == nil {
+			if n := strings.TrimSpace(string(b)); n != "" {
+				return n
+			}
+		}
+		partes := strings.Split(filepath.Clean(t.Dir), string(filepath.Separator))
+		for i := 0; i+1 < len(partes); i++ {
+			p := strings.ToLower(partes[i])
+			if p == "projects" || (p == "wicode" && i > 0 && strings.ToLower(partes[i-1]) == "documents") {
+				return partes[i+1]
+			}
+		}
+	}
+	if m := etiquetaRe.FindStringSubmatch(t.Header); len(m) == 2 {
+		return m[1]
+	}
+	return "tarea"
+}

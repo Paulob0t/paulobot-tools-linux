@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"pixel-tui/internal/cola"
@@ -30,6 +31,7 @@ type snapshot struct {
 	repoLabel string
 	commits   []commitItem
 	esCola    bool
+	fuente    string // "2/3" cuando hay varias colas para Tab
 }
 
 var prefixRe = regexp.MustCompile(`^[a-zA-Z]+(\([^)]+\))?:\s*`)
@@ -517,6 +519,10 @@ func buildFrame(repoDir string, snap snapshot, selIdx int) string {
 	}
 	now := time.Now().Format("15:04:05")
 	hdrLeft := " ▌ " + repoName
+	// El nombre de la tarea solo se agrega si el encabezado no lo dice ya (repos git).
+	if f := strings.TrimSpace(strings.TrimPrefix(snap.fuente, repoName)); f != "" {
+		hdrLeft += " [" + f + "]"
+	}
 	hdrGap := max(1, innerW-len([]rune(hdrLeft))-len(now)-1)
 	header := tui.BCyan + hdrLeft + tui.Reset + strings.Repeat(" ", hdrGap) + tui.Cyan + now + tui.Reset + " "
 
@@ -556,6 +562,9 @@ func buildFrame(repoDir string, snap snapshot, selIdx int) string {
 	hint := "←/→ msg · r sync · q salir"
 	if snap.esCola {
 		hint = "↑/↓ mover · r sync · q salir"
+	}
+	if strings.Contains(snap.fuente, "/") {
+		hint = "tab cola · " + hint
 	}
 	taskMax := max(10, innerW-len([]rune(hint))-4)
 	task := snap.task
@@ -645,6 +654,36 @@ func tamanoVentana(dir string) string {
 	return fmt.Sprintf("124x%d", filas)
 }
 
+// fuentes son las carpetas entre las que cambia Tab: la inicial y el --dir de cada tarea de
+// `agente-bot programar --lista` (activa o no), sin repetir y solo si existen.
+func fuentes(inicial string) []string {
+	var dirs []string
+	vistos := map[string]bool{}
+	agregar := func(d string) {
+		abs, err := filepath.Abs(d)
+		if err != nil {
+			return
+		}
+		if st, err := os.Stat(abs); err != nil || !st.IsDir() || vistos[abs] {
+			return
+		}
+		vistos[abs] = true
+		dirs = append(dirs, abs)
+	}
+	agregar(inicial)
+	if rc, out := runCmd("", "agente-bot", "programar", "--lista"); rc == 0 {
+		for _, t := range cola.ParseLista(out) {
+			if t.Dir != "" {
+				agregar(t.Dir)
+			}
+		}
+	}
+	if len(dirs) == 0 {
+		dirs = []string{inicial}
+	}
+	return dirs
+}
+
 func main() {
 	if len(os.Args) > 2 && os.Args[1] == "--size" {
 		fmt.Println(tamanoVentana(os.Args[2]))
@@ -659,7 +698,27 @@ func main() {
 
 	subIdx := 0
 	isTTY := tui.IsTTY()
-	snap, _ := doFetch(repoDir, subIdx)
+	dirs := fuentes(repoDir)
+	dirIdx := 0
+	repoDir = dirs[0]
+	var mu sync.Mutex
+	dirActual := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return repoDir
+	}
+	fetch := func() snapshot {
+		mu.Lock()
+		d, i, n := repoDir, dirIdx, len(dirs)
+		mu.Unlock()
+		s, _ := doFetch(d, subIdx)
+		s.fuente = cola.Nombre(cola.Tarea{Dir: d})
+		if n > 1 {
+			s.fuente += fmt.Sprintf(" %d/%d", i+1, n)
+		}
+		return s
+	}
+	snap := fetch()
 	selIdx := defaultSelIdx(snap.commits)
 
 	if !isTTY {
@@ -687,8 +746,7 @@ func main() {
 			case <-refreshReq:
 			}
 			snapCh <- func() snapshot {
-				s, _ := doFetch(repoDir, subIdx)
-				return s
+				return fetch()
 			}()
 		}
 	}()
@@ -700,7 +758,7 @@ func main() {
 		if selIdx >= len(snap.commits) {
 			selIdx = max(0, len(snap.commits)-1)
 		}
-		os.Stdout.WriteString(buildFrame(repoDir, snap, selIdx))
+		os.Stdout.WriteString(buildFrame(dirActual(), snap, selIdx))
 	}
 	draw()
 
@@ -724,6 +782,19 @@ func main() {
 		case k, ok := <-keys:
 			if !ok || k == 'q' || k == 'Q' || k == 3 {
 				return
+			}
+			if k == '\t' {
+				nuevas := fuentes(dirActual())
+				mu.Lock()
+				dirs = nuevas
+				dirIdx = (dirIdx + 1) % len(dirs)
+				repoDir = dirs[dirIdx]
+				mu.Unlock()
+				snap = fetch()
+				selIdx = defaultSelIdx(snap.commits)
+				os.Stdout.WriteString("\x1b[2J")
+				draw()
+				continue
 			}
 			if k == 27 {
 				escState = 1

@@ -142,87 +142,75 @@ func main() {
 		return
 	}
 
-	var activeLines []string
-	var firstHeader string
-	for _, ln := range strings.Split(raw, "\n") {
-		t := strings.TrimSpace(ln)
-		if t == "" {
-			continue
-		}
-		if strings.Contains(t, "activa]") {
-			if firstHeader == "" {
-				firstHeader = t
-			}
-			activeLines = append(activeLines, t)
-		} else if len(activeLines) > 0 && !strings.Contains(t, "terminada]") {
-			activeLines = append(activeLines, "  "+t)
-		}
-	}
-
-	if firstHeader == "" {
-		_ = json.NewEncoder(os.Stdout).Encode(waybarOut{Text: ""})
-		return
-	}
-
 	pangoEscape := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
-	eta := formatETA(firstHeader)
-
-	// Tarea de cola de commits: el avance sale de cola.tsv (subidas / total), no de N/M.
+	var textos, tip []string
+	clase := "done"
 	for _, t := range cola.ParseLista(raw) {
 		if !t.Activa {
 			continue
 		}
-		entradas, ok := cola.Leer(t.Dir)
-		if !ok {
-			break
+		nombre := cola.Nombre(t)
+		eta := formatETA(t.Header)
+		if len(tip) > 0 {
+			tip = append(tip, "")
 		}
-		subidas, total, falla := cola.Resumen(entradas)
-		tip := []string{t.Header}
-		for _, e := range entradas {
-			marca := map[string]string{"subido": "✓", "commiteado": "◐", "error": "✗"}[e.Estado]
-			if marca == "" {
-				marca = "○"
+		tip = append(tip, "▌ "+nombre+"  ("+t.Header+")")
+		if entradas, ok := cola.Leer(t.Dir); ok {
+			// Cola de commits: el avance sale de cola.tsv (subidas / total).
+			subidas, total, falla := cola.Resumen(entradas)
+			for _, e := range entradas {
+				marca := map[string]string{"subido": "✓", "commiteado": "◐", "error": "✗"}[e.Estado]
+				if marca == "" {
+					marca = "○"
+				}
+				linea := fmt.Sprintf("%s %s %s", marca, e.Bug, e.Repo)
+				if e.Detalle != "" {
+					linea += "  " + e.Detalle
+				}
+				tip = append(tip, linea)
 			}
-			linea := fmt.Sprintf("%s %s %s", marca, e.Bug, e.Repo)
-			if e.Detalle != "" {
-				linea += "  " + e.Detalle
+			switch {
+			case falla != nil:
+				textos = append(textos, fmt.Sprintf("%s ✗ detenida %d/%d", nombre, subidas, total))
+				tip = append(tip, "Cola detenida en "+falla.Nombre+": "+falla.Detalle)
+				clase = "error"
+			case total > 0 && subidas == total:
+				textos = append(textos, fmt.Sprintf("%s %s %d/%d", nombre, buildNodes(subidas, total), subidas, total))
+			default:
+				txt := fmt.Sprintf("%s %s %d/%d", nombre, buildNodes(subidas, total), subidas, total)
+				if eta != "" {
+					txt += " · " + eta
+				}
+				textos = append(textos, txt)
+				if clase != "error" {
+					clase = "active"
+				}
 			}
-			tip = append(tip, linea)
+			continue
 		}
-		out := waybarOut{Class: "active"}
-		switch {
-		case falla != nil:
-			out.Text = fmt.Sprintf("󰜘 ✗ detenida %d/%d", subidas, total)
-			out.Class = "error"
-			tip = append(tip, "", "Cola detenida en "+falla.Nombre+": "+falla.Detalle)
-		case total > 0 && subidas == total:
-			out.Text = fmt.Sprintf("󰜘 %s %d/%d", buildNodes(subidas, total), subidas, total)
-			out.Class = "done"
-		default:
-			out.Text = fmt.Sprintf("󰜘 %s %d/%d", buildNodes(subidas, total), subidas, total)
-			if eta != "" {
-				out.Text += " · " + eta
-			}
+		// Tarea sin cola.tsv: avance N/M de "quedan" o de la línea, más su próxima corrida.
+		done, total := 0, 1
+		if pm := progressRe.FindStringSubmatch(t.Header); len(pm) == 3 {
+			fmt.Sscanf(pm[1], "%d", &done)
+			fmt.Sscanf(pm[2], "%d", &total)
 		}
-		out.Text = pangoEscape.Replace(out.Text)
-		out.Tooltip = pangoEscape.Replace(strings.Join(tip, "\n"))
-		_ = json.NewEncoder(os.Stdout).Encode(out)
+		txt := nombre + " " + buildNodes(done, total)
+		if eta != "" {
+			txt += " · " + eta
+		}
+		textos = append(textos, txt)
+		tip = append(tip, t.Lines...)
+		if clase != "error" {
+			clase = "active"
+		}
+	}
+	if len(textos) == 0 {
+		_ = json.NewEncoder(os.Stdout).Encode(waybarOut{Text: ""})
 		return
 	}
-
-	done, total := 0, 1
-	if pm := progressRe.FindStringSubmatch(firstHeader); len(pm) == 3 {
-		fmt.Sscanf(pm[1], "%d", &done)
-		fmt.Sscanf(pm[2], "%d", &total)
-	}
-	text := "󰜘 " + buildNodes(done, total)
-	if eta != "" {
-		text += " · " + eta
-	}
-
 	_ = json.NewEncoder(os.Stdout).Encode(waybarOut{
-		Text:    pangoEscape.Replace(text),
-		Tooltip: pangoEscape.Replace(strings.Join(activeLines, "\n")),
-		Class:   "active",
+		Text:    pangoEscape.Replace("󰜘 " + strings.Join(textos, " │ ")),
+		Tooltip: pangoEscape.Replace(strings.Join(tip, "\n")),
+		Class:   clase,
 	})
 }
