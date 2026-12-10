@@ -22,7 +22,9 @@ Mascota pixel art flotante sobre el escritorio Wayland (`wlr-layer-shell`), con 
 ### 3. `mascota-term` (Go)
 Mascota ASCII para la terminal que reacciona al estado de agentes CLI (`claude`, `agy`), mostrando animaciones y tiempo transcurrido en una esquina de la sesión.
 
-![mascota-term](assets/mascota-term.png)
+| Modo `agy` | Modo `claude` |
+| :---: | :---: |
+| ![mascota-term-agy](assets/mascota-term.png) | ![mascota-term-claude](assets/mascota-claude.png) |
 
 <details>
 <summary>Integración opcional en ~/.bashrc</summary>
