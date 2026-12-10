@@ -1,0 +1,12 @@
+[Unit]
+Description=Watcher de monitores para MangoWC (boot + hotplug DRM)
+After=dbus.service
+
+[Service]
+Type=simple
+ExecStart=/home/paulobot/.local/bin/mango-monitors watch
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

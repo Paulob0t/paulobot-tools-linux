@@ -1,0 +1,13 @@
+[Unit]
+Description=Mapear tty1 a framebuffer externo antes de ly si hay monitor conectado
+DefaultDependencies=no
+After=systemd-udev-settle.service
+RequiresMountsFor=/home/paulobot/.local/bin/mango-monitors
+Before=ly@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/paulobot/.local/bin/mango-monitors pre-ly
+
+[Install]
+WantedBy=multi-user.target
