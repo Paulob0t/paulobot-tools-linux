@@ -1,0 +1,24 @@
+# Binaries & build outputs
+*.o
+*.so
+*.a
+*.out
+pixel-pet/pixel-pet
+mascota-term/mascota
+mascota-term/mascota-term
+mascota-term/mascota-hook
+pixel-tui/commits-timeline
+pixel-tui/waybar-commits
+pixel-tui/reloj-tui
+mango-monitors/mango-monitors
+waybar-c/chamba
+waybar-c/waybar-tags
+
+# Backups & temp files
+*.bak
+*.bak*
+*~
+.DS_Store
+__pycache__/
+*.pyc
+.env
