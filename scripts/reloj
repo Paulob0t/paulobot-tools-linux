@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Reloj pixel-art en Go (reemplazo de tty-clock)
+exec ~/.local/bin/reloj-tui "$@"

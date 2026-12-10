@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Claude Code PreToolUse hook (matcher AskUserQuestion): a run the phone started sends the question to the phone; a PC session gets a desktop notification.
+cd /mnt/datos/Projects/agente-bot || exit 0
+exec /home/paulobot/.local/bin/agente-bot hook claude-ask "$@"

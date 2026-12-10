@@ -1,0 +1,30 @@
+#!/bin/sh
+# Lanza nmtui en ventana flotante transparente de foot
+
+export NEWT_COLORS='
+root=white,default
+border=magenta,default
+window=white,default
+shadow=default,default
+title=magenta,default
+button=black,magenta
+actbutton=black,cyan
+compactbutton=white,default
+checkbox=white,default
+actcheckbox=black,magenta
+entry=white,default
+disentry=gray,default
+label=cyan,default
+listbox=white,default
+actlistbox=black,magenta
+sellistbox=black,cyan
+actsellistbox=black,magenta
+textbox=white,default
+acttextbox=black,magenta
+emptyscale=,default
+fullscale=,magenta
+helpline=gray,default
+roottext=white,default
+'
+
+exec foot --app-id=nmtui-float -o term=foot -o pad=4x4 -W 76x30 -e sh -c 'sleep 0.05; exec nmtui-connect'

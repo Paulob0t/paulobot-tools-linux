@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Selector de wallpapers con rofi
+DIR="/mnt/datos/Pictures/wallpapers"
+LINK="$HOME/.config/wallpaper"
+
+choice=$(find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -printf '%f\n' | sort |
+  while IFS= read -r f; do printf '%s\0icon\x1f%s/%s\n' "$f" "$DIR" "$f"; done |
+  rofi -dmenu -i -p "󰸉" -theme ~/.config/rofi/wallpaper.rasi)
+
+[ -z "$choice" ] && exit 0
+[ -f "$DIR/$choice" ] || exit 1
+
+ln -sfn "$DIR/$choice" "$LINK"
+pkill -x swaybg
+setsid -f swaybg -i "$LINK" -m fill >/dev/null 2>&1

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Actualiza todo (repos + AUR) y limpia: huerfanos, cache de pacman y de AUR
+c() { echo -e "\n\e[1;34m$1\e[0m"; }
+c "󰚰 Actualizando repos y AUR..."
+yay -Syu --devel --answerdiff None --answerclean None --removemake --cleanafter
+
+c "󰃢 Limpiando paquetes huerfanos..."
+orph=$(pacman -Qtdq 2>/dev/null)
+if [ -n "$orph" ]; then sudo pacman -Rns --noconfirm $orph; else echo "Nada que quitar"; fi
+
+c "󰃢 Limpiando cache (se guardan las 2 ultimas versiones)..."
+sudo paccache -rk2 -q
+sudo paccache -ruk0 -q
+yay -Sc --aur --noconfirm >/dev/null 2>&1
+rm -rf ~/.cache/yay/*/ 2>/dev/null
+
+pkill -RTMIN+9 waybar
+notify-send -a "Sistema" "󰚰 Sistema actualizado y limpio" 2>/dev/null
+echo; read -rn1 -p "Listo. Tecla para cerrar..."

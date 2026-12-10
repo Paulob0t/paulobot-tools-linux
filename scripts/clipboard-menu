@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Historial del portapapeles con rofi
+cliphist list | rofi -dmenu -i -p "󰅌" -display-columns 2 -theme-str 'window {width: 640px;}' | cliphist decode | wl-copy

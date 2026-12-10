@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Menu de sistema: paquetes, web apps y actualizacion (un solo atajo: SUPER+ALT+Espacio)
+T="foot --app-id=pkg-tui -e"; B=~/.local/bin
+opts="󰏖  Instalar de pacman
+󰣇  Instalar de AUR
+󰆴  Desinstalar paquetes
+󰚰  Actualizar sistema
+󰖟  Web apps"
+sleep 0.1
+choice=$(echo "$opts" | rofi -dmenu -i -p "󰒓 Sistema" -theme-str 'window {width: 420px;} listview {lines: 5;} entry {placeholder: "";}')
+case "$choice" in
+  *pacman)      $T $B/pkg-install ;;
+  *AUR)         $T $B/pkg-install --aur ;;
+  *Desinstalar*) $T $B/pkg-remove ;;
+  *Actualizar*) $T $B/sys-update ;;
+  *Web*)        $T $B/webapp menu ;;
+esac

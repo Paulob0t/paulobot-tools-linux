@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Web apps con Brave:  webapp add "Nombre" https://url [icono.png|url]
+#                      webapp rm   (elegir cual borrar)   ·   webapp ls
+APPS=~/.local/share/applications
+ICONS=~/.local/share/icons/webapps
+mkdir -p "$APPS" "$ICONS"
+slug() { echo "$1" | tr '[:upper:] ' '[:lower:]-' | tr -cd 'a-z0-9-'; }
+
+case "$1" in
+  menu)
+    # Menu interactivo (atajo SUPER+ALT+W)
+    c() { echo -e "\e[1;34m$1\e[0m"; }
+    c "󰖟 Web apps"; echo
+    echo "  1) Crear nueva"; echo "  2) Borrar"; echo "  3) Ver las que tengo"; echo
+    read -rn1 -p "Opcion: " op; echo; echo
+    case "$op" in
+      1) read -rp "Nombre: " n; read -rp "URL: " u
+         read -rp "Icono (ruta o URL, Enter = automatico): " i
+         [ -n "$n" ] && [ -n "$u" ] && "$0" add "$n" "$u" $i && notify-send -a "Web apps" "󰖟 $n creada" ;;
+      2) "$0" rm ;;
+      3) "$0" ls ;;
+    esac
+    echo; read -rn1 -p "Tecla para cerrar..."; exit 0 ;;
+  add)
+    name=$2; url=$3; icon=$4
+    [ -z "$name" ] && read -rp "Nombre: " name
+    [ -z "$url" ]  && read -rp "URL: " url
+    [[ $url != http* ]] && url="https://$url"
+    id=$(slug "$name"); png="$ICONS/$id.png"
+    host=$(echo "$url" | awk -F/ '{print $3}')
+    if [ -f "$icon" ]; then cp "$icon" "$png"
+    elif [ -n "$icon" ]; then curl -fsSL "$icon" -o "$png"
+    else
+      curl -fsSL "https://$host/apple-touch-icon.png" -o "$png" 2>/dev/null && file "$png" | grep -q image \
+        || curl -fsSL "https://www.google.com/s2/favicons?domain=$host&sz=256" -o "$png"
+    fi
+    cat > "$APPS/webapp-$id.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=$name
+Exec=brave-origin --app=$url --class=webapp-$id
+Icon=$png
+StartupWMClass=webapp-$id
+Categories=Network;WebApp;
+D
+    echo "󰖟 $name creada (búscala en el lanzador)";;
+  rm)
+    f=$(ls "$APPS"/webapp-*.desktop 2>/dev/null | xargs -rn1 basename | fzf --prompt='Borrar web app > ') || exit 0
+    id=${f#webapp-}; id=${id%.desktop}
+    rm -f "$APPS/$f" "$ICONS/$id.png" && echo "Borrada: $id";;
+  ls) grep -h '^Name=' "$APPS"/webapp-*.desktop 2>/dev/null | cut -d= -f2;;
+  *)  sed -n '2,3p' "$0" | sed 's/^# //';;
+esac

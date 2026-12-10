@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# hyprlock respetando el modo REC: mango prende todas las pantallas al bloquear
+# o al despertar, asi que mientras este bloqueado se vuelve a apagar la laptop
+pidof hyprlock >/dev/null && exit 0
+REC=~/.local/bin/mango-monitors
+rec=0; $REC is-rec && rec=1
+hyprlock & pid=$!
+if [ $rec = 1 ]; then
+  while kill -0 $pid 2>/dev/null; do $REC reapply; sleep 1; done
+  sleep 0.5; $REC reapply
+fi
+wait $pid

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Buscar e instalar paquetes con fzf, en dos secciones: pacman (repos oficiales) y AUR
+# Ctrl-P: pacman · Ctrl-A: AUR · Tab: marcar varios · Enter: instalar
+# Uso: pkg-install [busqueda]
+REPO='pacman -Slq | sort -u'
+AUR='yay -Slqa 2>/dev/null'
+HDR=' Ctrl-P: pacman  ·  Ctrl-A: AUR  ·  Tab: marcar  ·  Enter: instalar  ·  Esc: salir'
+# --aur: abrir directo en la seccion AUR
+if [ "$1" = "--aur" ]; then shift; LIST=$AUR; PROMPT='󰣇 AUR > '; else LIST=$REPO; PROMPT='󰏖 pacman > '; fi
+sel=$(eval "$LIST" | fzf --multi --query="${*:-}" \
+    --prompt="$PROMPT" --header="$HDR" --header-first \
+    --bind "ctrl-p:reload($REPO)+change-prompt(󰏖 pacman > )+clear-selection" \
+    --bind "ctrl-a:reload($AUR)+change-prompt(󰣇 AUR > )+clear-selection" \
+    --preview='yay -Sii {1} 2>/dev/null' --preview-window='right,60%,wrap')
+[ -z "$sel" ] && exit 0
+yay -S --needed $sel
+echo; read -rn1 -p "Listo. Tecla para cerrar..."

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Waybar externa si hay monitor distinto a eDP-1 conectado; si no, laptop
+cfg() {
+  if mmsg get all-monitors 2>/dev/null | python3 -c 'import json,sys; sys.exit(0 if any(m["name"]!="eDP-1" for m in json.load(sys.stdin)["monitors"]) else 1)'; then echo externa; else echo laptop; fi
+}
+start() {
+  pkill -x waybar; sleep 0.3
+  setsid -f waybar -c ~/.config/waybar/config-"$1".jsonc >/dev/null 2>&1
+}
+cur=$(cfg); start "$cur"
+while true; do
+  while read -r _; do
+    new=$(cfg)
+    if [ "$new" != "$cur" ]; then cur=$new; start "$cur"; fi
+  done < <(mmsg watch all-monitors 2>/dev/null)
+  sleep 2
+done

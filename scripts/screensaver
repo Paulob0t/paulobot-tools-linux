@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Screensaver estilo omarchy: un foot a pantalla completa por cada monitor encendido
+case "$1" in
+  stop) pkill -f '^foot --app-id=screensaver' ; exit 0 ;;
+esac
+pgrep -f '^foot --app-id=screensaver' >/dev/null && exit 0
+pidof hyprlock >/dev/null && exit 0
+orig=$(mmsg get all-monitors | python3 -c 'import json,sys;print(next((m["name"] for m in json.load(sys.stdin)["monitors"] if m.get("focused") or m.get("active")),""))')
+for mon in $(mmsg get all-monitors | python3 -c 'import json,sys;[print(m["name"]) for m in json.load(sys.stdin)["monitors"] if m["width"]>0]'); do
+  mmsg dispatch focusmon,"$mon" >/dev/null
+  foot --app-id=screensaver -o colors-dark.background=000000 -o colors-dark.alpha=1.0 -e ~/.local/bin/screensaver-run &
+  sleep 0.4
+done
+[ -n "$orig" ] && mmsg dispatch focusmon,"$orig" >/dev/null

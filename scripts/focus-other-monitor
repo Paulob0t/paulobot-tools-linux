@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Pasa el foco a la otra pantalla
+if mmsg get all-monitors | python3 -c 'import json,sys; m=[x for x in json.load(sys.stdin)["monitors"] if x["active"]]; sys.exit(0 if m and m[0]["name"]=="HDMI-A-1" else 1)'; then
+  mmsg dispatch focusmon,left
+else
+  mmsg dispatch focusmon,right
+fi >/dev/null

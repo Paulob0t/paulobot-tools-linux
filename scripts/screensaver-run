@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Corre efectos de tte en bucle sobre el logo; cualquier tecla lo cierra todo
+LOGO=~/.config/screensaver/logo.txt
+printf '\e[?25l'; clear
+trap 'screensaver stop' EXIT
+while true; do
+  tte -i "$LOGO" --frame-rate 120 --canvas-width 0 --canvas-height 0 \
+      --anchor-canvas c --anchor-text c --random-effect --exclude-effects dev_worm \
+      --no-eol --no-restore-cursor &
+  while kill -0 $! 2>/dev/null; do read -rsn1 -t 0.5 && exit; done
+  read -rsn1 -t 2 && exit
+  clear
+done

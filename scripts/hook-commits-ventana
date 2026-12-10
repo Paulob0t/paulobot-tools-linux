@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Hook PostToolUse (Bash): al programar una tarea con agente-bot, abre una ventana
+# flotante de foot con commits-timeline. No abre otra si ya hay una para la carpeta.
+input="$(cat)"
+cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
+[[ "$cmd" == *"agente-bot programar"* ]] || exit 0
+[[ "$cmd" =~ --(lista|cancelar|help) ]] && exit 0
+
+dir="$(jq -r '.cwd // empty' <<<"$input")"
+if [[ "$cmd" =~ --dir[=[:space:]]+\"([^\"]+)\" ]]; then
+  dir="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --dir[=[:space:]]+\'([^\']+)\' ]]; then
+  dir="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --dir[=[:space:]]+([^[:space:]]+) ]]; then
+  dir="${BASH_REMATCH[1]}"
+fi
+dir="${dir/#\~/$HOME}"
+[[ -n "$dir" ]] || dir="$PWD"
+
+pgrep -x commits-timeline >/dev/null && exit 0
+setsid -f foot --app-id=commits-timeline --window-size-chars="$(commits-timeline --size "$dir")" \
+  --title "Commits: $(basename "$dir")" commits-timeline "$dir" >/dev/null 2>&1
+exit 0

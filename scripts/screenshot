@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Capturas: "area" (por defecto) o "full". Se guarda y se copia al portapapeles
+dir=~/Pictures/Screenshots; mkdir -p "$dir"
+f="$dir/$(date +%F_%H-%M-%S).png"
+if [ "$1" = full ]; then
+  grim "$f"
+else
+  area=$(slurp -b 1e1e2e88 -c 89b4faff -w 1) || exit 0
+  grim -g "$area" "$f"
+fi
+[ -f "$f" ] || exit 1
+wl-copy < "$f"
+act=$(notify-send -a "Captura" -i "$f" -A open=Abrir -A folder=Carpeta "Captura guardada" "Copiada al portapapeles")
+case "$act" in
+  open) xdg-open "$f" ;;
+  folder) nautilus "$dir" ;;
+esac

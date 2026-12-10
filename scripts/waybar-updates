@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Cuenta actualizaciones pendientes (repos + AUR). Vacio = no se muestra.
+repo=$(checkupdates 2>/dev/null | wc -l)
+aur=$(yay -Qua 2>/dev/null | wc -l)
+n=$((repo + aur))
+if [ "$n" -gt 0 ]; then
+  printf '{"text":"󰚰 %s","tooltip":"Actualizaciones: %s repos · %s AUR\\nClic: actualizar","class":"pending"}\n' "$n" "$repo" "$aur"
+else
+  echo '{"text":"","tooltip":"Sistema al dia"}'
+fi

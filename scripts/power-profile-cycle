@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Cambia entre ahorro -> balanceado -> rendimiento
+case "$(powerprofilesctl get)" in
+  power-saver) n=balanced;    t="󰾅 Balanceado" ;;
+  balanced)    n=performance; t="󰓅 Rendimiento" ;;
+  *)           n=power-saver; t="󰾆 Ahorro de energía" ;;
+esac
+powerprofilesctl set "$n" && notify-send -u low -a "Energía" "$t"

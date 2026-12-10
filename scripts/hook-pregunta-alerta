@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Alerta de escritorio fija (mako app-name=pregunta) cuando Claude/Gemini preguntan.
+# Uso: hook-pregunta-alerta <claude|gemini> [on|off]
+cat >/dev/null
+quien=${1:-Agente}; accion=${2:-on}
+idf="${XDG_RUNTIME_DIR:-/tmp}/pregunta-alerta-$quien.id"
+if [ "$accion" = off ]; then
+  [ -f "$idf" ] && makoctl dismiss -n "$(cat "$idf")" 2>/dev/null; rm -f "$idf"
+  exit 0
+fi
+[ -f "$idf" ] && makoctl dismiss -n "$(cat "$idf")" 2>/dev/null
+notify-send -p -a pregunta -u critical -i dialog-question "${quien^}" "Tengo una pregunta" >"$idf" &
+exit 0

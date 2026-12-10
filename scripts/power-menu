@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Menu de apagado con rofi
+lock="󰌾"; logout="󰍃"; suspend="󰤄"; reboot="󰜉"; shutdown="󰐥"
+
+sleep 0.2  # que el clic de waybar no caiga dentro del menu
+choice=$(printf '%s\n' "$lock" "$logout" "$suspend" "$reboot" "$shutdown" |
+  rofi -dmenu -p "" -hover-select false -me-select-entry "" -me-accept-entry MousePrimary -selected-row 0 -theme ~/.config/rofi/power.rasi)
+
+# Confirmar antes de reiniciar/apagar, para que un clic accidental no apague la PC
+confirm() {
+  local r
+  r=$(printf '%s\n' "No" "Sí, $1" |
+    rofi -dmenu -p "¿$1?" -hover-select false -me-select-entry "" -me-accept-entry MousePrimary -selected-row 0 -theme ~/.config/rofi/power-confirm.rasi)
+  [ "$r" = "Sí, $1" ]
+}
+
+case "$choice" in
+  "$lock")     ~/.local/bin/lock ;;
+  "$logout")   mmsg dispatch quit ;;
+  "$suspend")  systemctl suspend ;;
+  "$reboot")   systemctl reboot ;;
+  "$shutdown") systemctl poweroff ;;
+esac

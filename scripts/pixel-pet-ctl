@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Control del pixel-pet: manda una orden al gato.
+#   pixel-pet-ctl ven            -> corre hacia el mouse
+#   pixel-pet-ctl goto <x>       -> corre a la coordenada x global
+#   pixel-pet-ctl sit|sleep|walk|jump|stretch|lick
+#   pixel-pet-ctl say <texto>    -> dice algo en su burbuja
+#   pixel-pet-ctl seguir         -> prende/apaga seguir al mouse
+#   pixel-pet-ctl ocultar        -> esconde/muestra al gato
+#   (se esconde solo si la ventana enfocada esta en pantalla completa)
+#   pixel-pet-ctl menu           -> menu rofi con las acciones
+set -eu
+dir="$HOME/.cache/pixel-pet"
+mkdir -p "$dir"
+
+send() {
+    # escritura atomica: el gato lee el archivo y lo borra
+    printf '%s\n' "$*" > "$dir/cmd.tmp"
+    mv "$dir/cmd.tmp" "$dir/cmd"
+}
+
+cursor_x() {
+    mmsg get cursorpos | grep -o '"x":[0-9.-]*' | cut -d: -f2 | cut -d. -f1
+}
+
+cmd="${1:-menu}"
+shift || true
+case "$cmd" in
+    ven|aqui) send "goto $(cursor_x)" ;;
+    goto) send "goto $1" ;;
+    sit|sleep|walk|jump|stretch|lick) send "$cmd" ;;
+    say) send "say $*" ;;
+    seguir) send togglefollow ;;
+    ocultar) send togglehide ;;
+    hide|show|follow|unfollow) send "$cmd" ;;
+    menu)
+        opt="$(printf '%s\n' \
+            "ven pa'cá" "seguir mouse (on/off)" "ocultar/mostrar" "siéntate" "a dormir" "camina" "salta" "estírate" "lámete" "di algo…" "cambiar mascota" \
+            | rofi -dmenu -i -p "Gato")" || exit 0
+        case "$opt" in
+            "ven pa'cá") send "goto $(cursor_x)" ;;
+            "seguir mouse (on/off)") send togglefollow ;;
+            "ocultar/mostrar") send togglehide ;;
+            "siéntate") send sit ;;
+            "a dormir") send sleep ;;
+            "camina") send walk ;;
+            "salta") send jump ;;
+            "estírate") send stretch ;;
+            "lámete") send lick ;;
+            "di algo…")
+                txt="$(rofi -dmenu -p "Que diga")" || exit 0
+                [[ -n "$txt" ]] && send "say $txt" ;;
+            "cambiar mascota") exec "$HOME/.local/bin/pixel-pet-menu" ;;
+        esac ;;
+    *) echo "orden desconocida: $cmd" >&2; exit 1 ;;
+esac

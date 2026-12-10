@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Desinstalar paquetes instalados a mano (con sus dependencias huerfanas)
+set -e
+sel=$(pacman -Qeq | fzf --multi --query="${*:-}" --prompt='󰆴 Quitar > ' \
+      --header='Tab: marcar · Enter: desinstalar · Esc: salir' \
+      --preview='pacman -Qi {}' --preview-window='right,60%,wrap')
+[ -z "$sel" ] && exit 0
+sudo pacman -Rns $sel
+echo; read -rn1 -p "Listo. Tecla para cerrar..."

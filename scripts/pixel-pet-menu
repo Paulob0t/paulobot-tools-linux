@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Selector de mascota pixel-pet con rofi
+set -eu
+cfg_dir="$HOME/.config/pixel-pet"
+mkdir -p "$cfg_dir"
+choice="$("$HOME/.local/bin/pixel-pet" --list | rofi -dmenu -i -p "Mascota")"
+[[ -n "$choice" ]] || exit 0
+printf '%s\n' "$choice" > "$cfg_dir/pet"
+systemctl --user restart pixel-pet.service
