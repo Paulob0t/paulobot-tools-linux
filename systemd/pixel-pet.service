@@ -1,0 +1,23 @@
+[Unit]
+Description=Pixel Pet Desktop Companion (Wayland layer-shell)
+Documentation=file://%h/.local/src/pixel-pet
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/pixel-pet
+Restart=on-failure
+RestartSec=2
+Slice=background-graphical.slice
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.cache/pixel-pet
+
+[Install]
+WantedBy=graphical-session.target
